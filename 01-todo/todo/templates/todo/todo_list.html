@@ -1,0 +1,98 @@
+{% extends 'todo/base.html' %}
+
+{% block title %}Todo List{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h2>My Todos</h2>
+    <a href="{% url 'todo:todo_create' %}" class="btn btn-primary">+ Create New Todo</a>
+</div>
+
+<!-- Filter tabs -->
+<div style="margin-bottom: 20px; border-bottom: 2px solid #ddd;">
+    <a href="{% url 'todo:todo_list' %}" 
+       style="display: inline-block; padding: 10px 20px; text-decoration: none; color: {% if not status_filter %}#3498db{% else %}#666{% endif %}; border-bottom: 3px solid {% if not status_filter %}#3498db{% else %}transparent{% endif %};">
+        All
+    </a>
+    <a href="?status=pending" 
+       style="display: inline-block; padding: 10px 20px; text-decoration: none; color: {% if status_filter == 'pending' %}#f39c12{% else %}#666{% endif %}; border-bottom: 3px solid {% if status_filter == 'pending' %}#f39c12{% else %}transparent{% endif %};">
+        Pending
+    </a>
+    <a href="?status=in_progress" 
+       style="display: inline-block; padding: 10px 20px; text-decoration: none; color: {% if status_filter == 'in_progress' %}#3498db{% else %}#666{% endif %}; border-bottom: 3px solid {% if status_filter == 'in_progress' %}#3498db{% else %}transparent{% endif %};">
+        In Progress
+    </a>
+    <a href="?status=completed" 
+       style="display: inline-block; padding: 10px 20px; text-decoration: none; color: {% if status_filter == 'completed' %}#27ae60{% else %}#666{% endif %}; border-bottom: 3px solid {% if status_filter == 'completed' %}#27ae60{% else %}transparent{% endif %};">
+        Completed
+    </a>
+</div>
+
+{% if todos %}
+<div style="display: grid; gap: 15px;">
+    {% for todo in todos %}
+    <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); {% if todo.status == 'completed' %}opacity: 0.7;{% endif %}">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div style="flex: 1;">
+                <h3 style="margin-bottom: 10px; {% if todo.status == 'completed' %}text-decoration: line-through;{% endif %}">
+                    {{ todo.title }}
+                </h3>
+                {% if todo.description %}
+                <p style="color: #666; margin-bottom: 15px;">{{ todo.description }}</p>
+                {% endif %}
+                
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                    <span style="padding: 4px 12px; border-radius: 20px; font-size: 12px; 
+                                 background: {% if todo.status == 'completed' %}#d4edda{% elif todo.status == 'in_progress' %}#cce5ff{% else %}#fff3cd{% endif %};
+                                 color: {% if todo.status == 'completed' %}#155724{% elif todo.status == 'in_progress' %}#004085{% else %}#856404{% endif %};">
+                        {{ todo.get_status_display }}
+                    </span>
+                    
+                    <span style="padding: 4px 12px; border-radius: 20px; font-size: 12px;
+                                 background: {% if todo.priority == 'high' %}#f8d7da{% elif todo.priority == 'medium' %}#fff3cd{% else %}#d1ecf1{% endif %};
+                                 color: {% if todo.priority == 'high' %}#721c24{% elif todo.priority == 'medium' %}#856404{% else %}#0c5460{% endif %};">
+                        {{ todo.get_priority_display }} Priority
+                    </span>
+                    
+                    {% if todo.due_date %}
+                    <span style="padding: 4px 12px; border-radius: 20px; font-size: 12px; background: #e7e7e7; color: #333;">
+                        📅 Due: {{ todo.due_date|date:"M d, Y H:i" }}
+                    </span>
+                    {% endif %}
+                </div>
+                
+                <div style="font-size: 12px; color: #999;">
+                    Created: {{ todo.created_at|date:"M d, Y H:i" }}
+                    {% if todo.completed_at %}
+                    | Completed: {{ todo.completed_at|date:"M d, Y H:i" }}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 5px; flex-direction: column;">
+                {% if todo.status != 'completed' %}
+                <form method="post" action="{% url 'todo:todo_mark_resolved' todo.pk %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success btn-sm">✓ Complete</button>
+                </form>
+                {% endif %}
+                <a href="{% url 'todo:todo_edit' todo.pk %}" class="btn btn-warning btn-sm">Edit</a>
+                <a href="{% url 'todo:todo_delete' todo.pk %}" class="btn btn-danger btn-sm">Delete</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div style="text-align: center; padding: 60px 20px; background: white; border-radius: 8px;">
+    <p style="font-size: 18px; color: #666; margin-bottom: 20px;">
+        {% if status_filter %}
+        No todos found with status "{{ status_filter|title }}".
+        {% else %}
+        No todos yet. Create your first todo to get started!
+        {% endif %}
+    </p>
+    <a href="{% url 'todo:todo_create' %}" class="btn btn-primary">+ Create New Todo</a>
+</div>
+{% endif %}
+{% endblock %}
